@@ -1,7 +1,7 @@
 package dev.dmod4all.block;
 
 import com.mojang.serialization.MapCodec;
-import dev.dmod4all.client.FlowerMixingManager;
+import dev.dmod4all.FlowerMixingManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -60,10 +60,10 @@ public class StackableFlowerBlock extends BushBlock implements BonemealableBlock
     }
 
     protected void randomTick(BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, RandomSource randomSource) {
-        if(blockState.getValue(AMOUNT) < MAX_FLOWERS) {
-            if(serverLevel.isAreaLoaded(blockPos, 1)) {
-                if(serverLevel.getRawBrightness(blockPos, 0) >= 9) {
-                    if(!mixing(serverLevel, blockPos, blockState, randomSource)) {
+        if(serverLevel.isAreaLoaded(blockPos, 1)) {
+            if(serverLevel.getRawBrightness(blockPos, 0) >= 9) {
+                if(!mixing(serverLevel, blockPos, blockState, randomSource)) {
+                    if(blockState.getValue(AMOUNT) < MAX_FLOWERS) {
                         if(serverLevel.getBlockState(blockPos.below()).is(Blocks.FARMLAND)) {
                             if(CommonHooks.canCropGrow(serverLevel, blockPos, blockState, randomSource.nextInt((int)(25.0F / getGrowthSpeed(blockState, serverLevel, blockPos)) + 1) == 0)) {
                                 serverLevel.setBlock(blockPos, blockState.setValue(AMOUNT, blockState.getValue(AMOUNT) + 1), 2);
@@ -72,25 +72,24 @@ public class StackableFlowerBlock extends BushBlock implements BonemealableBlock
                         }
                     }
                 }
-
             }
         }
-
     }
 
     protected boolean mixing(ServerLevel serverLevel, BlockPos firstFlowerPos, BlockState firstFlowerState, RandomSource randomSource) {
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            BlockPos mixedFlowerPos = firstFlowerPos.relative(direction);
-            BlockPos secondFlowerPos = mixedFlowerPos.relative(direction);
+        for (Direction firstDirection : Direction.Plane.HORIZONTAL) {
+            BlockPos mixedFlowerPos = firstFlowerPos.relative(firstDirection);
             if(serverLevel.isEmptyBlock(mixedFlowerPos) && serverLevel.getBlockState(mixedFlowerPos.below()).is(Blocks.FARMLAND)) {
-                BlockState secondFlowerState = serverLevel.getBlockState(secondFlowerPos);
-                Block mixedFlower = FlowerMixingManager.getFlower(firstFlowerState.getBlock(), secondFlowerState.getBlock());
-                if(mixedFlower == null) continue;
-                if(CommonHooks.canCropGrow(serverLevel, mixedFlowerPos, firstFlowerState, randomSource.nextInt((int)(25.0F / getGrowthSpeed(firstFlowerState, serverLevel, firstFlowerPos)) + 1) == 0)) {
-                    BlockState mixedFlowerState = mixedFlower.defaultBlockState().setValue(AMOUNT, MIN_FLOWERS);
-                    serverLevel.setBlock(mixedFlowerPos, mixedFlowerState, 2);
-                    CommonHooks.fireCropGrowPost(serverLevel, mixedFlowerPos, mixedFlowerState);
-                    return true;
+                for (Direction secondDirection : Direction.Plane.HORIZONTAL) {
+                    if (secondDirection == firstDirection.getOpposite()) continue;
+                    Block mixedFlower = FlowerMixingManager.getFlower(firstFlowerState.getBlock(), serverLevel.getBlockState(mixedFlowerPos.relative(secondDirection)).getBlock());
+                    if(mixedFlower == null) continue;
+                    if(CommonHooks.canCropGrow(serverLevel, mixedFlowerPos, firstFlowerState, randomSource.nextInt((int)(25.0F / getGrowthSpeed(firstFlowerState, serverLevel, firstFlowerPos)) + 1) == 0)) {
+                        BlockState mixedFlowerState = mixedFlower.defaultBlockState().setValue(AMOUNT, MIN_FLOWERS);
+                        serverLevel.setBlock(mixedFlowerPos, mixedFlowerState, 2);
+                        CommonHooks.fireCropGrowPost(serverLevel, mixedFlowerPos, mixedFlowerState);
+                        return true;
+                    }
                 }
             }
         }

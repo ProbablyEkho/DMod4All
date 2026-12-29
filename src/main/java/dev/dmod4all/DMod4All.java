@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.BonemealEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import org.slf4j.Logger;
@@ -43,6 +44,8 @@ public class DMod4All {
         SoundRegistry.register(modEventBus);
         BlockEntityRegistry.register(modEventBus);
 
+        FlowerMixingManager.load();
+
         // Register the item to a creative tab
         modEventBus.addListener(this::addCreative);
 
@@ -57,6 +60,11 @@ public class DMod4All {
         if(event.getState().is(Blocks.SHORT_GRASS)) {
             event.setCanceled(true);
         }
+    }
+
+    @SubscribeEvent
+    public static void addReloadListener(AddReloadListenerEvent event) {
+        FlowerMixingManager.load();
     }
 
     // Add the example block item to the building blocks tab
