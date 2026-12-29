@@ -63,7 +63,7 @@ public class DMod4All {
     }
 
     @SubscribeEvent
-    public static void addReloadListener(AddReloadListenerEvent event) {
+    public void addReloadListener(AddReloadListenerEvent event) {
         FlowerMixingManager.load();
     }
 
